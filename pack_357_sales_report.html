@@ -20,6 +20,7 @@
       --amber: #b45309;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    [v-cloak] { display: none; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
       background: var(--bg);
@@ -137,7 +138,6 @@
     }
     .progress-fill {
       height: 100%;
-      width: 29.24%;
       background: linear-gradient(90deg, var(--blue), var(--gold));
       border-radius: 999px;
     }
@@ -280,7 +280,7 @@
   </style>
 </head>
 <body>
-  <div class="container">
+  <div id="app" class="container" v-cloak>
     <header>
       <div>
         <h1>Cub Scout Pack 357 — Yum-Raising Sales Report</h1>
@@ -292,27 +292,27 @@
     <section class="kpi-grid">
       <div class="kpi-card">
         <div class="kpi-label">Total Profit</div>
-        <div class="kpi-value">$1,462.00</div>
-        <div class="kpi-sub">29.24% of $5,000 goal</div>
+        <div class="kpi-value">{{ money(totalProfit) }}</div>
+        <div class="kpi-sub">{{ percent(progressPct) }} of {{ money(goal) }} goal</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Total Sales</div>
-        <div class="kpi-value">$6,627.50</div>
-        <div class="kpi-sub">Avg $331.38 / seller</div>
+        <div class="kpi-value">{{ money(totalSales) }}</div>
+        <div class="kpi-sub">Avg {{ money(avgSalesPerSeller) }} / seller</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Total Orders</div>
-        <div class="kpi-value">40</div>
-        <div class="kpi-sub">Avg $165.69 / order</div>
+        <div class="kpi-value">{{ totalOrders }}</div>
+        <div class="kpi-sub">Avg {{ money(avgOrderValue) }} / order</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Active Sellers</div>
-        <div class="kpi-value">20</div>
-        <div class="kpi-sub">Avg $73.10 profit</div>
+        <div class="kpi-value">{{ activeSellers }}</div>
+        <div class="kpi-sub">Avg {{ money(avgProfitPerSeller) }} profit</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">Blended Margin</div>
-        <div class="kpi-value">22.06%</div>
+        <div class="kpi-value">{{ percent(blendedMargin) }}</div>
         <div class="kpi-sub">vs. 20.00% standard</div>
       </div>
     </section>
@@ -320,24 +320,24 @@
     <section class="card">
       <h2>Fundraising Goal Progress</h2>
       <div class="progress-header">
-        <div class="progress-amount">$1,462.00 <span style="font-weight:400; color: var(--muted); font-size:0.95rem;">raised of $5,000.00 goal</span></div>
-        <div class="progress-pct">29.24%</div>
+        <div class="progress-amount">{{ money(totalProfit) }} <span style="font-weight:400; color: var(--muted); font-size:0.95rem;">raised of {{ money(goal) }} goal</span></div>
+        <div class="progress-pct">{{ percent(progressPct) }}</div>
       </div>
       <div class="progress-track">
-        <div class="progress-fill"></div>
+        <div class="progress-fill" :style="{ width: progressWidth + '%' }"></div>
       </div>
       <div class="goal-meta">
         <div>
           <span>Remaining Profit Needed</span>
-          <strong>$3,538.00</strong>
+          <strong>{{ money(remainingProfit) }}</strong>
         </div>
         <div>
           <span>Est. Additional Sales (at 20% margin)</span>
-          <strong>$17,690.00</strong>
+          <strong>{{ money(estAdditionalStandard) }}</strong>
         </div>
         <div>
-          <span>Est. Additional Sales (at 22.06% margin)</span>
-          <strong>$16,038.37</strong>
+          <span>Est. Additional Sales (at {{ percent(blendedMargin) }} margin)</span>
+          <strong>{{ money(estAdditionalBlended) }}</strong>
         </div>
       </div>
     </section>
@@ -345,32 +345,16 @@
     <section class="card">
       <h2>Top 3 Sellers (by Profit)</h2>
       <div class="podium-grid">
-        <div class="podium-card first">
-          <div class="podium-rank">#1 Top Seller</div>
-          <div class="podium-name">Mary Wahl</div>
+        <div class="podium-card" :class="{ first: i === 0 }" v-for="(s, i) in top3" :key="s.name">
+          <div class="podium-rank">{{ podiumLabel(i) }}</div>
+          <div class="podium-name">{{ s.displayName }}</div>
           <div class="podium-stats">
-            <span>Profit: <strong>$530.30</strong></span>
-            <span>Sales: $2,381.50 (1 order)</span>
-          </div>
-        </div>
-        <div class="podium-card">
-          <div class="podium-rank">#2 Seller</div>
-          <div class="podium-name">Owen Tran</div>
-          <div class="podium-stats">
-            <span>Profit: <strong>$123.05</strong></span>
-            <span>Sales: $597.25 (9 orders)</span>
-          </div>
-        </div>
-        <div class="podium-card">
-          <div class="podium-rank">#3 Seller</div>
-          <div class="podium-name">Jon Seng</div>
-          <div class="podium-stats">
-            <span>Profit: <strong>$117.40</strong></span>
-            <span>Sales: $612.00 (4 orders)</span>
+            <span>Profit: <strong>{{ money(s.profit) }}</strong></span>
+            <span>Sales: {{ money(s.sales) }} ({{ s.orders }} {{ s.orders === 1 ? 'order' : 'orders' }})</span>
           </div>
         </div>
       </div>
-      <p class="note"><strong>Note:</strong> Owen Tran ranks #2 in profit ($123.05) and #1 in total orders (9), while Jon Seng ranks #2 in total sales ($612.00).</p>
+      <p class="note"><strong>Note:</strong> {{ secondByProfit.displayName }} ranks #2 in profit ({{ money(secondByProfit.profit) }}), while {{ orderLeader.displayName }} leads in total orders ({{ orderLeader.orders }}) and {{ secondBySales.displayName }} ranks #2 in total sales ({{ money(secondBySales.sales) }}).</p>
     </section>
 
     <section class="card">
@@ -388,195 +372,23 @@
             </tr>
           </thead>
           <tbody>
-
-        <tr>
-            <td class="col-rank"><span class="rank-badge gold">1</span></td>
-            <td class="col-name">Mary Wahl</td>
-            <td class="col-num">$2,381.50</td>
-            <td class="col-num profit-val">$530.30</td>
-            <td class="col-num">1</td>
-            <td class="col-num ">22.27%</td>
-        </tr>
-
-        <tr>
-            <td class="col-rank"><span class="rank-badge silver">2</span></td>
-            <td class="col-name">Owen Tran</td>
-            <td class="col-num">$597.25</td>
-            <td class="col-num profit-val">$123.05</td>
-            <td class="col-num">9</td>
-            <td class="col-num ">20.60%</td>
-        </tr>
-
-        <tr>
-            <td class="col-rank"><span class="rank-badge bronze">3</span></td>
-            <td class="col-name">Jon Seng</td>
-            <td class="col-num">$612.00</td>
-            <td class="col-num profit-val">$117.40</td>
-            <td class="col-num">4</td>
-            <td class="col-num margin-low">19.18%</td>
-        </tr>
-
-        <tr>
-            <td class="col-rank"><span class="rank-num">4</span></td>
-            <td class="col-name">JADEN TANG</td>
-            <td class="col-num">$431.25</td>
-            <td class="col-num profit-val">$100.65</td>
-            <td class="col-num">3</td>
-            <td class="col-num ">23.34%</td>
-        </tr>
-
-        <tr>
-            <td class="col-rank"><span class="rank-num">5</span></td>
-            <td class="col-name">Declan Wu</td>
-            <td class="col-num">$198.00</td>
-            <td class="col-num profit-val">$64.80</td>
-            <td class="col-num">2</td>
-            <td class="col-num margin-high">32.73%</td>
-        </tr>
-
-        <tr>
-            <td class="col-rank"><span class="rank-num">6</span></td>
-            <td class="col-name">Kai Liyanto</td>
-            <td class="col-num">$310.00</td>
-            <td class="col-num profit-val">$62.00</td>
-            <td class="col-num">1</td>
-            <td class="col-num ">20.00%</td>
-        </tr>
-
-        <tr>
-            <td class="col-rank"><span class="rank-num">7</span></td>
-            <td class="col-name">Annabella Lee</td>
-            <td class="col-num">$229.00</td>
-            <td class="col-num profit-val">$60.20</td>
-            <td class="col-num">1</td>
-            <td class="col-num margin-high">26.29%</td>
-        </tr>
-
-        <tr>
-            <td class="col-rank"><span class="rank-num">8</span></td>
-            <td class="col-name">Nancy Saavedra</td>
-            <td class="col-num">$260.50</td>
-            <td class="col-num profit-val">$52.10</td>
-            <td class="col-num">3</td>
-            <td class="col-num ">20.00%</td>
-        </tr>
-
-        <tr>
-            <td class="col-rank"><span class="rank-num">9</span></td>
-            <td class="col-name">William Wu</td>
-            <td class="col-num">$260.50</td>
-            <td class="col-num profit-val">$52.10</td>
-            <td class="col-num">1</td>
-            <td class="col-num ">20.00%</td>
-        </tr>
-
-        <tr>
-            <td class="col-rank"><span class="rank-num">10</span></td>
-            <td class="col-name">Hugo Wang-Hoyer</td>
-            <td class="col-num">$143.50</td>
-            <td class="col-num profit-val">$50.30</td>
-            <td class="col-num">1</td>
-            <td class="col-num margin-high">35.05%</td>
-        </tr>
-
-        <tr>
-            <td class="col-rank"><span class="rank-num">11</span></td>
-            <td class="col-name">Nathan Chen</td>
-            <td class="col-num">$220.00</td>
-            <td class="col-num profit-val">$44.00</td>
-            <td class="col-num">1</td>
-            <td class="col-num ">20.00%</td>
-        </tr>
-
-        <tr>
-            <td class="col-rank"><span class="rank-num">12</span></td>
-            <td class="col-name">Joseph Crispen</td>
-            <td class="col-num">$196.00</td>
-            <td class="col-num profit-val">$42.80</td>
-            <td class="col-num">3</td>
-            <td class="col-num ">21.84%</td>
-        </tr>
-
-        <tr>
-            <td class="col-rank"><span class="rank-num">13</span></td>
-            <td class="col-name">Lucas Fan</td>
-            <td class="col-num">$170.00</td>
-            <td class="col-num profit-val">$38.70</td>
-            <td class="col-num">2</td>
-            <td class="col-num ">22.76%</td>
-        </tr>
-
-        <tr>
-            <td class="col-rank"><span class="rank-num">14</span></td>
-            <td class="col-name">Bennett Li</td>
-            <td class="col-num">$136.00</td>
-            <td class="col-num profit-val">$27.20</td>
-            <td class="col-num">1</td>
-            <td class="col-num ">20.00%</td>
-        </tr>
-
-        <tr>
-            <td class="col-rank"><span class="rank-num">15</span></td>
-            <td class="col-name">Minh C Tran</td>
-            <td class="col-num">$119.00</td>
-            <td class="col-num profit-val">$23.80</td>
-            <td class="col-num">1</td>
-            <td class="col-num ">20.00%</td>
-        </tr>
-
-        <tr>
-            <td class="col-rank"><span class="rank-num">16</span></td>
-            <td class="col-name">Madison SooHoo</td>
-            <td class="col-num">$106.50</td>
-            <td class="col-num profit-val">$21.30</td>
-            <td class="col-num">1</td>
-            <td class="col-num ">20.00%</td>
-        </tr>
-
-        <tr>
-            <td class="col-rank"><span class="rank-num">17</span></td>
-            <td class="col-name">Facebook/Anonymous</td>
-            <td class="col-num">$87.25</td>
-            <td class="col-num profit-val">$17.45</td>
-            <td class="col-num">2</td>
-            <td class="col-num ">20.00%</td>
-        </tr>
-
-        <tr>
-            <td class="col-rank"><span class="rank-num">18</span></td>
-            <td class="col-name">Logan Tran</td>
-            <td class="col-num">$77.25</td>
-            <td class="col-num profit-val">$15.45</td>
-            <td class="col-num">1</td>
-            <td class="col-num ">20.00%</td>
-        </tr>
-
-        <tr>
-            <td class="col-rank"><span class="rank-num">19</span></td>
-            <td class="col-name">Arthur Rider</td>
-            <td class="col-num">$46.00</td>
-            <td class="col-num profit-val">$9.20</td>
-            <td class="col-num">1</td>
-            <td class="col-num ">20.00%</td>
-        </tr>
-
-        <tr>
-            <td class="col-rank"><span class="rank-num">20</span></td>
-            <td class="col-name">Jeremy Yu</td>
-            <td class="col-num">$46.00</td>
-            <td class="col-num profit-val">$9.20</td>
-            <td class="col-num">1</td>
-            <td class="col-num ">20.00%</td>
-        </tr>
+            <tr v-for="(s, i) in sortedSellers" :key="s.name">
+              <td class="col-rank"><span :class="rankClass(i)">{{ i + 1 }}</span></td>
+              <td class="col-name">{{ s.displayName }}</td>
+              <td class="col-num">{{ money(s.sales) }}</td>
+              <td class="col-num profit-val">{{ money(s.profit) }}</td>
+              <td class="col-num">{{ s.orders }}</td>
+              <td class="col-num" :class="marginClass(s.margin)">{{ percent(s.margin) }}</td>
+            </tr>
           </tbody>
           <tfoot>
             <tr>
               <td class="col-rank">—</td>
-              <td>Total (20 Sellers)</td>
-              <td class="col-num">$6,627.50</td>
-              <td class="col-num">$1,462.00</td>
-              <td class="col-num">40</td>
-              <td class="col-num">22.06%</td>
+              <td>Total ({{ activeSellers }} Sellers)</td>
+              <td class="col-num">{{ money(totalSales) }}</td>
+              <td class="col-num">{{ money(totalProfit) }}</td>
+              <td class="col-num">{{ totalOrders }}</td>
+              <td class="col-num">{{ percent(blendedMargin) }}</td>
             </tr>
           </tfoot>
         </table>
@@ -586,10 +398,10 @@
     <section class="card">
       <h2>Key Highlights &amp; Observations</h2>
       <ul class="highlights">
-        <li><strong>Strong Margin Performance:</strong> The Pack's blended margin is <strong>22.06%</strong>, exceeding the standard 20% rate. Hugo Wang-Hoyer (35.05%) and Declan Wu (32.73%) achieved higher margins by including 50%-profit items (<em>Tidings of Joy Box</em> / <em>Skiing Reindeer Box</em>).</li>
-        <li><strong>Top-Seller Concentration:</strong> The top 3 sellers account for <strong>52.7%</strong> of total profit ($770.75 of $1,462.00), with Mary Wahl generating <strong>36.3%</strong> from a single order.</li>
-        <li><strong>Order Volume Leader:</strong> Owen Tran leads outreach with <strong>9 separate orders</strong>.</li>
-        <li><strong>Participation Opportunity:</strong> 20 sellers have recorded sales so far, and 12 of those 20 have 1 order each. Encouraging additional sharing and activating remaining Pack members can help close the $3,538.00 gap before the <strong>December 4, 2026</strong> close date.</li>
+        <li><strong>Strong Margin Performance:</strong> The Pack's blended margin is <strong>{{ percent(blendedMargin) }}</strong>, exceeding the standard 20% rate.<template v-if="highMarginSellers.length"> Sellers above 25% margin: <strong>{{ highMarginText }}</strong>.</template></li>
+        <li><strong>Top-Seller Concentration:</strong> The top 3 sellers account for <strong>{{ percent(top3Share) }}</strong> of total profit ({{ money(top3Profit) }} of {{ money(totalProfit) }}), with {{ topSeller.displayName }} generating <strong>{{ percent(topSellerShare) }}</strong> of total profit<template v-if="topSeller.orders === 1"> from a single order</template>.</li>
+        <li><strong>Order Volume Leader:</strong> {{ orderLeader.displayName }} leads outreach with <strong>{{ orderLeader.orders }} separate orders</strong>.</li>
+        <li><strong>Participation Opportunity:</strong> {{ activeSellers }} sellers have recorded sales so far, and {{ oneOrderSellers }} of those {{ activeSellers }} have 1 order each. Encouraging additional sharing and activating remaining Pack members can help close the {{ money(remainingProfit) }} gap before the <strong>December 4, 2026</strong> close date.</li>
       </ul>
     </section>
 
@@ -597,5 +409,156 @@
       Cub Scout Pack 357 &bull; See's Candies Yum-Raising Winter 2026 Storefront
     </footer>
   </div>
+
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <script>
+    const { createApp } = Vue;
+
+    createApp({
+      data() {
+        return {
+          goal: 5000,
+          salesData: [
+            { name: "Annabella Lee",    sales: 229,    profit: 60.2,   orders: 1 },
+            { name: "Arthur Rider",     sales: 46,     profit: 9.2,    orders: 1 },
+            { name: "Bennett Li",       sales: 136,    profit: 27.2,   orders: 1 },
+            { name: "Charles Young",    sales: 140,    profit: 49.6,   orders: 3 },
+            { name: "Declan Wu",        sales: 198,    profit: 64.8,   orders: 2 },
+            { name: "Hugo Wang-Hoyer",  sales: 143.5,  profit: 50.3,   orders: 1 },
+            { name: "JADEN TANG",       sales: 431.25, profit: 100.65, orders: 3 },
+            { name: "Jeremy Yu",        sales: 46,     profit: 9.2,    orders: 1 },
+            { name: "Jonathan Lee",     sales: 87.25,  profit: 17.45,  orders: 2 },
+            { name: "Jon Seng",         sales: 612,    profit: 117.4,  orders: 4 },
+            { name: "Joseph Crispen",   sales: 196,    profit: 42.8,   orders: 3 },
+            { name: "Kai Liyanto",      sales: 310,    profit: 62,     orders: 1 },
+            { name: "Logan Tran",       sales: 77.25,  profit: 15.45,  orders: 1 },
+            { name: "Lucas Fan",        sales: 170,    profit: 38.7,   orders: 2 },
+            { name: "Madison SooHoo",   sales: 106.5,  profit: 21.3,   orders: 1 },
+            { name: "Mary Wahl",        sales: 2381.5, profit: 530.3,  orders: 1 },
+            { name: "Minh C Tran",      sales: 119,    profit: 23.8,   orders: 1 },
+            { name: "Nancy Saavedra",   sales: 260.5,  profit: 52.1,   orders: 3 },
+            { name: "Nathan Chen",      sales: 220,    profit: 44,     orders: 1 },
+            { name: "Owen Tran",        sales: 597.25, profit: 123.05, orders: 9 },
+            { name: "Rita Hong",        sales: 80,     profit: 19.6,   orders: 1 },
+            { name: "Thomas Linder",    sales: 126,    profit: 32.4,   orders: 1 },
+            { name: "William Wu",       sales: 359.5,  profit: 71.9,   orders: 2 }
+          ]
+        };
+      },
+      computed: {
+        sellers() {
+          return this.salesData.map((s) => ({
+            ...s,
+            displayName: s.name === "Jonathan Lee" ? "Facebook/Anonymous" : s.name,
+            margin: s.sales > 0 ? (s.profit / s.sales) * 100 : 0
+          }));
+        },
+        sortedSellers() {
+          return [...this.sellers].sort((a, b) => b.profit - a.profit);
+        },
+        sortedBySales() {
+          return [...this.sellers].sort((a, b) => b.sales - a.sales);
+        },
+        totalSales() {
+          return this.sellers.reduce((sum, s) => sum + s.sales, 0);
+        },
+        totalProfit() {
+          return this.sellers.reduce((sum, s) => sum + s.profit, 0);
+        },
+        totalOrders() {
+          return this.sellers.reduce((sum, s) => sum + s.orders, 0);
+        },
+        activeSellers() {
+          return this.sellers.filter((s) => s.sales > 0).length;
+        },
+        blendedMargin() {
+          return this.totalSales ? (this.totalProfit / this.totalSales) * 100 : 0;
+        },
+        avgSalesPerSeller() {
+          return this.activeSellers ? this.totalSales / this.activeSellers : 0;
+        },
+        avgOrderValue() {
+          return this.totalOrders ? this.totalSales / this.totalOrders : 0;
+        },
+        avgProfitPerSeller() {
+          return this.activeSellers ? this.totalProfit / this.activeSellers : 0;
+        },
+        remainingProfit() {
+          return Math.max(this.goal - this.totalProfit, 0);
+        },
+        progressPct() {
+          return this.goal ? (this.totalProfit / this.goal) * 100 : 0;
+        },
+        progressWidth() {
+          return Math.min(this.progressPct, 100);
+        },
+        estAdditionalStandard() {
+          return this.remainingProfit / 0.2;
+        },
+        estAdditionalBlended() {
+          return this.blendedMargin ? this.remainingProfit / (this.blendedMargin / 100) : 0;
+        },
+        top3() {
+          return this.sortedSellers.slice(0, 3);
+        },
+        top3Profit() {
+          return this.top3.reduce((sum, s) => sum + s.profit, 0);
+        },
+        top3Share() {
+          return this.totalProfit ? (this.top3Profit / this.totalProfit) * 100 : 0;
+        },
+        topSeller() {
+          return this.sortedSellers[0];
+        },
+        topSellerShare() {
+          return this.totalProfit ? (this.topSeller.profit / this.totalProfit) * 100 : 0;
+        },
+        secondByProfit() {
+          return this.sortedSellers[1];
+        },
+        secondBySales() {
+          return this.sortedBySales[1];
+        },
+        orderLeader() {
+          return this.sellers.reduce((a, b) => (b.orders > a.orders ? b : a), this.sellers[0]);
+        },
+        oneOrderSellers() {
+          return this.sellers.filter((s) => s.orders === 1).length;
+        },
+        highMarginSellers() {
+          return [...this.sellers]
+            .filter((s) => s.margin > 25)
+            .sort((a, b) => b.margin - a.margin);
+        },
+        highMarginText() {
+          return this.highMarginSellers
+            .map((s) => `${s.displayName} (${this.percent(s.margin)})`)
+            .join(", ");
+        }
+      },
+      methods: {
+        money(n) {
+          return "$" + Number(n).toLocaleString("en-US", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+          });
+        },
+        percent(n) {
+          return Number(n).toFixed(2) + "%";
+        },
+        rankClass(i) {
+          return ["rank-badge gold", "rank-badge silver", "rank-badge bronze"][i] || "rank-num";
+        },
+        marginClass(m) {
+          if (m > 20) return "margin-high";
+          if (m < 20) return "margin-low";
+          return "";
+        },
+        podiumLabel(i) {
+          return ["#1 Top Seller", "#2 Seller", "#3 Seller"][i] || `#${i + 1} Seller`;
+        }
+      }
+    }).mount("#app");
+  </script>
 </body>
 </html>
