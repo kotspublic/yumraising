@@ -401,7 +401,7 @@
         <li><strong>Strong Margin Performance:</strong> The Pack's blended margin is <strong>{{ percent(blendedMargin) }}</strong>, exceeding the standard 20% rate.<template v-if="highMarginSellers.length"> Sellers above 25% margin: <strong>{{ highMarginText }}</strong>.</template></li>
         <li><strong>Top-Seller Concentration:</strong> The top 3 sellers account for <strong>{{ percent(top3Share) }}</strong> of total profit ({{ money(top3Profit) }} of {{ money(totalProfit) }}), with {{ topSeller.displayName }} generating <strong>{{ percent(topSellerShare) }}</strong> of total profit<template v-if="topSeller.orders === 1"> from a single order</template>.</li>
         <li><strong>Order Volume Leader:</strong> {{ orderLeader.displayName }} leads outreach with <strong>{{ orderLeader.orders }} separate orders</strong>.</li>
-        <li><strong>Participation Opportunity:</strong> {{ activeSellers }} sellers have recorded sales so far, and {{ oneOrderSellers }} of those {{ activeSellers }} have 1 order each. Encouraging additional sharing and activating remaining Pack members can help close the {{ money(remainingProfit) }} gap before the <strong>December 4, 2026</strong> close date.</li>
+        <li><strong>Participation Recap:</strong> {{ activeSellers }} sellers recorded sales during the campaign, and {{ oneOrderSellers }} of those {{ activeSellers }} placed 1 order each. Sales closed on <strong>December 7, 2026</strong>, leaving {{ money(remainingProfit) }} remaining toward the goal.</li>
       </ul>
     </section>
 
