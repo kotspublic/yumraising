@@ -354,7 +354,7 @@
           </div>
         </div>
       </div>
-      <p class="note"><strong>Note:</strong> {{ secondByProfit.displayName }} ranks #2 in profit ({{ money(secondByProfit.profit) }}), while {{ orderLeader.displayName }} leads in total orders ({{ orderLeader.orders }}) and {{ secondBySales.displayName }} ranks #2 in total sales ({{ money(secondBySales.sales) }}).</p>
+      <p class="note"><strong>Note:</strong> {{ podiumNote }}</p>
     </section>
 
     <section class="card">
@@ -419,31 +419,31 @@
         return {
           goal: 5000,
           salesData: [
-  { "name": "Annabella Lee",   "sales": 229,     "profit": 60.2,   "orders": 1 },
-  { "name": "Arthur Rider",    "sales": 46,      "profit": 9.2,    "orders": 1 },
-  { "name": "Bennett Li",      "sales": 136,     "profit": 27.2,   "orders": 1 },
-  { "name": "Charles Young",   "sales": 140,     "profit": 49.6,   "orders": 3 },
-  { "name": "Declan Wu",       "sales": 198,     "profit": 64.8,   "orders": 2 },
-  { "name": "Hugo Wang-Hoyer", "sales": 143.5,   "profit": 50.3,   "orders": 1 },
-  { "name": "JADEN TANG",      "sales": 431.25,  "profit": 100.65, "orders": 3 },
-  { "name": "Jeremy Yu",       "sales": 46,      "profit": 9.2,    "orders": 1 },
-  { "name": "Jon Seng",        "sales": 612,     "profit": 117.4,  "orders": 3 },
-  { "name": "Jonathan Lee",    "sales": 115.75,  "profit": 23.15,  "orders": 3 },
-  { "name": "Joseph Crispen",  "sales": 196,     "profit": 42.8,   "orders": 3 },
-  { "name": "Kai Liyanto",     "sales": 310,     "profit": 62,     "orders": 1 },
-  { "name": "Logan Tran",      "sales": 77.25,   "profit": 15.45,  "orders": 1 },
-  { "name": "Lucas Fan",       "sales": 170,     "profit": 38.7,   "orders": 1 },
-  { "name": "Madison SooHoo",  "sales": 106.5,   "profit": 21.3,   "orders": 1 },
-  { "name": "Mary Wahl",       "sales": 2381.5,  "profit": 530.3,  "orders": 1 },
-  { "name": "Minh C Tran",     "sales": 119,     "profit": 23.8,   "orders": 1 },
-  { "name": "Nancy Saavedra",  "sales": 260.5,   "profit": 52.1,   "orders": 3 },
-  { "name": "Nathan Chen",     "sales": 220,     "profit": 44,     "orders": 1 },
-  { "name": "Owen Tran",       "sales": 673.25,  "profit": 138.25, "orders": 10 },
-  { "name": "Rita Hong",       "sales": 80,      "profit": 19.6,   "orders": 1 },
-  { "name": "Ryan Hong",       "sales": 50,      "profit": 7.5,    "orders": 1 },
-  { "name": "Thomas Linder",   "sales": 126,     "profit": 32.4,   "orders": 1 },
-  { "name": "William Wu",      "sales": 520.75,  "profit": 118.55, "orders": 4 }
-]
+            { name: "Annabella Lee",   sales: 229,     profit: 60.2,   orders: 1 },
+            { name: "Arthur Rider",    sales: 46,      profit: 9.2,    orders: 1 },
+            { name: "Bennett Li",      sales: 136,     profit: 27.2,   orders: 1 },
+            { name: "Charles Young",   sales: 140,     profit: 49.6,   orders: 3 },
+            { name: "Declan Wu",       sales: 198,     profit: 64.8,   orders: 2 },
+            { name: "Hugo Wang-Hoyer", sales: 143.5,   profit: 50.3,   orders: 1 },
+            { name: "JADEN TANG",      sales: 431.25,  profit: 100.65, orders: 3 },
+            { name: "Jeremy Yu",       sales: 46,      profit: 9.2,    orders: 1 },
+            { name: "Jon Seng",        sales: 612,     profit: 117.4,  orders: 3 },
+            { name: "Jonathan Lee",    sales: 115.75,  profit: 23.15,  orders: 3 },
+            { name: "Joseph Crispen",  sales: 196,     profit: 42.8,   orders: 3 },
+            { name: "Kai Liyanto",     sales: 310,     profit: 62,     orders: 1 },
+            { name: "Logan Tran",      sales: 77.25,   profit: 15.45,  orders: 1 },
+            { name: "Lucas Fan",       sales: 170,     profit: 38.7,   orders: 1 },
+            { name: "Madison SooHoo",  sales: 106.5,   profit: 21.3,   orders: 1 },
+            { name: "Mary Wahl",       sales: 2381.5,  profit: 530.3,  orders: 1 },
+            { name: "Minh C Tran",     sales: 119,     profit: 23.8,   orders: 1 },
+            { name: "Nancy Saavedra",  sales: 260.5,   profit: 52.1,   orders: 3 },
+            { name: "Nathan Chen",     sales: 220,     profit: 44,     orders: 1 },
+            { name: "Owen Tran",       sales: 673.25,  profit: 138.25, orders: 10 },
+            { name: "Rita Hong",       sales: 80,      profit: 19.6,   orders: 1 },
+            { name: "Ryan Hong",       sales: 50,      profit: 7.5,    orders: 1 },
+            { name: "Thomas Linder",   sales: 126,     profit: 32.4,   orders: 1 },
+            { name: "William Wu",      sales: 520.75,  profit: 118.55, orders: 4 }
+          ]
         };
       },
       computed: {
@@ -523,6 +523,27 @@
         orderLeader() {
           return this.sellers.reduce((a, b) => (b.orders > a.orders ? b : a), this.sellers[0]);
         },
+        podiumNote() {
+          const entries = [];
+          const seen = new Map();
+
+          const add = (seller, clause) => {
+            if (!seen.has(seller.name)) {
+              const entry = { seller, clauses: [] };
+              seen.set(seller.name, entry);
+              entries.push(entry);
+            }
+            seen.get(seller.name).clauses.push(clause);
+          };
+
+          add(this.secondByProfit, `ranks #2 in profit (${this.money(this.secondByProfit.profit)})`);
+          add(this.orderLeader, `leads in total orders (${this.orderLeader.orders})`);
+          add(this.secondBySales, `ranks #2 in total sales (${this.money(this.secondBySales.sales)})`);
+
+          return entries
+            .map(({ seller, clauses }) => `${seller.displayName} ${this.joinList(clauses)}`)
+            .join("; ");
+        },
         oneOrderSellers() {
           return this.sellers.filter((s) => s.orders === 1).length;
         },
@@ -557,6 +578,11 @@
         },
         podiumLabel(i) {
           return ["#1 Top Seller", "#2 Seller", "#3 Seller"][i] || `#${i + 1} Seller`;
+        },
+        joinList(parts) {
+          if (parts.length <= 1) return parts[0] || "";
+          if (parts.length === 2) return `${parts[0]} and ${parts[1]}`;
+          return `${parts.slice(0, -1).join(", ")}, and ${parts[parts.length - 1]}`;
         }
       }
     }).mount("#app");
